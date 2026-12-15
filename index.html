@@ -210,7 +210,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
   <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 8 · 15 Dec 2026</p>
+  <p class="build" id="build">Build 9 · 15 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -609,7 +609,7 @@ function newGame(d,demo,ps,cfg){
   if(!demo)G.msg={t:cfg.msg||`Enemy commander: ${PERS[G.pers].name}. Expect ${PERS[G.pers].brief}.`,l:7,k:'info'};
   $('coach').classList.add('hide');$('tip').classList.add('hide');document.querySelectorAll('.glow').forEach(e=>e.classList.remove('glow'));
   if(!demo&&innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches)say('Turn your phone sideways for the best view.',4);
-  G.obj=R==='verdun'?{k:'survive',t:480}:R==='vimy'?{k:'hold',x:700,need:90,cur:0}:R==='mons'?{k:'hold',x:700,need:60,cur:0}:null;
+  G.obj=R==='verdun'?{k:'survive',t:480}:R==='vimy'?{k:'hold',x:700,need:90,cur:0}:R==='mons'?{k:'hold',x:segs[3].x,need:60,cur:0,lbl:'the enemy’s front trench'}:null;
   G.front=frontLines();G.p[1].holds.add(cols[0]);G.p[-1].holds.add(cols[cols.length-1]);
   if(R==='ypres'){spawn(-1,'inf',712);spawn(-1,'inf',712);spawn(-1,'mg',708)}
   if(R==='cambrai'){spawn(1,'tank');spawn(-1,'tank')}
@@ -883,7 +883,7 @@ function step(dt){
     if(x<W){const x0=BW+rnd(0,40),y=rnd(TOP+20,BOT-20);G.shells.push({x0,y0:y,x:x0,y,x1:x+rnd(-12,12),y1:y+rnd(-20,20),t:0,dur:1.7,arc:300,dmg:45,splash:44,side:1,src:'barrage',kind:'shell'})}}}
   if(!G.over&&G.obj){const o=G.obj;
     if(o.k==='survive'&&G.time>=o.t){say('They shall not pass. Verdun holds.',4,'good');finish(1,'obj')}
-    if(o.k==='hold'){const q=segs.find(v=>v.x===o.x),ok=q&&q.own>=0&&segs.some(v=>v.x>=o.x&&v.own>0);o.cur=ok?o.cur+dt:0;if(o.cur>=o.need){say(G.rule==='mons'?'The middle trench is held. Mons is won.':'The ridge is taken.',4,'good');finish(1,'obj')}}}
+    if(o.k==='hold'){const q=segs.find(v=>v.x===o.x),ok=q&&q.own>=0&&segs.some(v=>v.x>=o.x&&v.own>0);o.cur=ok?o.cur+dt:0;if(o.cur>=o.need){say(G.rule==='mons'?'The enemy’s front trench is held. Mons is won.':'The ridge is taken.',4,'good');finish(1,'obj')}}}
   for(const s of G.shells){s.t+=dt/s.dur;const k=Math.min(1,s.t);s.x=s.x0+(s.x1-s.x0)*k;s.y=s.y0+(s.y1-s.y0)*k;if(s.t>=1){s.done=1;explode(s)}}
   G.shells=G.shells.filter(s=>!s.done);
   ordersStep(dt);
@@ -952,7 +952,7 @@ function render(){
   if(!G.demo&&CFG.hints&&!G.tut&&!seen('tut')&&G.time<14&&!G.over){const t='Tap a trench to hold troops there. Press Push to send them all forward.';cx.font='15px Oswald,sans-serif';
     const w=Math.min(vw-24,cx.measureText(t).width+24);cx.fillStyle='rgba(236,225,198,.94)';const hy=vh-46-(mini?44:0);rr(cx,(vw-w)/2,hy,w,32,3);cx.fill();cx.strokeStyle='#2a2118';cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#2a2118';cx.textAlign='center';cx.fillText(t,vw/2,hy+21,w-16);cx.textAlign='start'}
   if(G.msg&&G.msg.l>0&&!G.demo){cx.font='16px Oswald,sans-serif';const w=Math.min(vw-24,cx.measureText(G.msg.t).width+28);cx.globalAlpha=Math.min(1,G.msg.l);const mk=G.msg.k;cx.fillStyle=mk==='warn'?'rgba(150,40,32,.95)':mk==='good'?'rgba(62,84,38,.95)':'rgba(236,225,198,.96)';rr(cx,(vw-w)/2,vh*.16,w,36,3);cx.fill();cx.strokeStyle='#2a2118';cx.lineWidth=1.5;cx.stroke();cx.fillStyle=mk==='warn'||mk==='good'?'#fff3e0':'#2a2118';cx.textAlign='center';cx.fillText(G.msg.t,vw/2,vh*.16+24,w-16);cx.textAlign='start';cx.globalAlpha=1}
-  {let t=null,hl=false;if(G.obj&&!G.demo){const o=G.obj;t=o.k==='survive'?`Hold out: ${clock(Math.max(0,o.t-G.time))} left`:`Hold the middle trench or beyond: ${Math.floor(o.cur)} of ${o.need} seconds`;hl=o.k==='hold'&&o.cur>0}
+  {let t=null,hl=false;if(G.obj&&!G.demo){const o=G.obj;t=o.k==='survive'?`Hold out: ${clock(Math.max(0,o.t-G.time))} left`:`Hold ${o.lbl||'the middle trench'} or beyond: ${Math.floor(o.cur)} of ${o.need} seconds`;hl=o.k==='hold'&&o.cur>0}
    if(!G.demo&&!G.over&&G.time>=480&&!(G.obj&&G.obj.k==='survive')){const dr=`Draw in ${clock(Math.max(0,600-G.time))}`;t=t?t+'  ·  '+dr:dr;if(!G.obj)hl=G.time>=540}
    if(t){cx.font='600 15px Oswald,sans-serif';const w=cx.measureText(t).width+24;cx.fillStyle='rgba(20,17,10,.8)';rr(cx,(vw-w)/2,8,w,30,6);cx.fill();cx.fillStyle=hl?'#e9c25a':'#ece3c8';cx.textAlign='center';cx.fillText(t,vw/2,28);cx.textAlign='start'}}
   if(G.aim&&!G.demo){const t=G.aim==='air'?'Tap a trench to bomb it. Tap Air strike again to cancel.':'Tap an enemy trench to dig a mine under it. Tap Mine again to cancel.';cx.font='15px Oswald,sans-serif';
@@ -1057,7 +1057,7 @@ const DN={easy:'Recruit',normal:'Veteran',hard:'General'};
 const ALL=['inf','mg','art','tank'],NOTK=['inf','mg','art'];
 const BAT=[
   {id:'mons',name:'Mons',date:'August 1914',step:0,req:[],pers:'balanced',diff:'easy',tier:0,foe:['inf'],rule:'mons',
-    ruleT:'Riflemen only, on both sides. Win by destroying the enemy HQ or by holding the middle trench for 60 seconds.',hist:'The British Expeditionary Force’s first battle: a stand along a canal, then a long fighting retreat.',
+    ruleT:'Riflemen only, on both sides. Win by destroying the enemy HQ or by holding the enemy’s front trench, one past the middle, for 60 seconds.',hist:'The British Expeditionary Force’s first battle: a stand along a canal, then a long fighting retreat.',
     rew:{unlock:'mg'},rewT:'Machine guns become available in the Army tab',medals:[['hq90'],['fast',6]]},
   {id:'marne',name:'The Marne',date:'September 1914',step:1,req:['mons'],pers:'rusher',diff:'easy',tier:0,foe:['inf','mg'],rule:'marne',
     ruleT:'The enemy attacks within seconds of the start.',hist:'French and British counter-attacks stopped the German advance on Paris.',
@@ -1299,7 +1299,7 @@ function tutTick(){const u=G.tut;if(!u||G.over||G.lesson||!pauseOv.classList.con
   else if(u.s===1&&G.bought[1].inf>0){uncoach();u.s=2}
   else if(u.s===2&&segs[0].own>0){u.s=3;G.hl=cols[0];coach('Your riflemen have taken the first trench. Only one side can hold a trench, and attackers must clear it before they can pass. Send in a few more squads.','Continue')}
   else if(u.s===4&&(compose(1).inf>=3||G.time>50)){u.s=5;G.hl=cols[1];coach('The gold flag means <b>Hold</b>: new troops gather at the nearest flag ahead of them. Tap a trench to place or remove a flag. When you have a group, press <b>Push</b> to clear every flag and attack.','Got it',$('bPush'))}
-  else if(u.s===6){mark('tut');G.tut=null;say('Win by holding the middle trench for 60 seconds, or by destroying the enemy HQ.',6)}}
+  else if(u.s===6){mark('tut');G.tut=null;say('Win by holding the enemy’s front trench, one past the middle, for 60 seconds, or by destroying the enemy HQ.',7)}}
 function hintTick(){if(G.over||!CFG.hints||G.tut||G.paused)return;const p=G.p[1];
   if(G.ok[1].air&&!seen('o_air')&&G.time>2){mark('o_air');coach('New order: <b>Air strike</b>, 250. Tap it, then tap an enemy trench. Three seconds later bombs fall along that trench and hit every soldier inside, dug in or not, so it punishes a crowded trench. 75-second cooldown.','Got it',bAir);return}
   if(G.ok[1].mine&&!seen('o_mine')&&G.time>2){mark('o_mine');coach('New order: <b>Mine</b>, 400. Tap it, then tap an enemy trench ahead of your front. Sappers dig for 60 seconds, then the trench blows up. Keep the trench they dig from, or the tunnel collapses.','Got it',bMine);return}
