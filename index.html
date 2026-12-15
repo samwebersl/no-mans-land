@@ -210,7 +210,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
   <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 9 · 15 Dec 2026</p>
+  <p class="build" id="build">Build 10 · 15 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -769,13 +769,13 @@ function aiThink(side,dt){
   if(b.ls&&!a.lsDone){a.lsDone=1;a.until=0;p.fall=home;a.fallT=G.time+10}
   if(b.gl<GUN.length&&p.money>=GUN[b.gl]&&(baseThreat||b.hp<b.max*.7||G.time>(150+b.gl*90)*ps.guns)){gunUp(side);return}
   if(!defending&&p.lvl<UP.length&&G.time>20+p.lvl*55&&!baseThreat&&me.value>=Math.max(150,(op.value+G.p[-side].money*dz.scout)*.9)){if(p.money>=UP[p.lvl]){upgrade(side);return}if(p.money+income(side)*12>=UP[p.lvl])return}
-  if(op.tank>0&&ro.includes('art')&&ps!==PERS.armoured&&me.art<Math.min(4,Math.ceil(op.tank*1.5))&&a.next!=='art'&&Math.random()<dz.smart+.2)a.next='art';
+  if(op.tank>0&&ro.includes('art')&&ps!==PERS.armoured&&me.art<Math.min(G.diff==='hard'?4:3,Math.ceil(op.tank*1.5))&&a.next!=='art'&&Math.random()<dz.smart+.2)a.next='art';
   if(!a.next){
     const w={inf:Math.max(.5,3+op.tank*.8-op.mg*.9),mg:1+op.inf*.5,art:.4+(op.mg+op.dug*.5)*.9+op.tank*1.6,tank:(G.time>50?.7:.1)+op.mg*.4+op.art*.6};
     for(const k in w)w[k]=w[k]*ps.w[k]+(k==='tank'&&G.time<40?0:ps.add[k]||0);
     if(defending){if(op.inf>op.tank*3)w.mg*=1.8;if(op.tank)w.art*=1.5}
     for(const k in w)if(!ro.includes(k))w[k]=0;if(side<0&&G.adapt&&w[G.adapt])w[G.adapt]+=.8;
-    if(me.art>=3)w.art*=.3;if(me.mg>=4)w.mg*=.3;if(me.tank>=3&&G.pers!=='armoured')w.tank*=.3;
+    const artCap=G.diff==='hard'?4:3;if(me.art>=artCap)w.art=0;if(me.mg>=4)w.mg*=.3;if(me.tank>=3&&G.pers!=='armoured')w.tank*=.3;
     if(Math.random()<dz.smart){let bk=null,bv=-1;for(const k in w){const v=w[k]*rnd(.75,1.25);if(v>bv){bv=v;bk=k}}a.next=bk}
     else{let r=rnd(0,Object.values(w).reduce((x,y)=>x+y));for(const k in w){r-=w[k];if(r<=0){a.next=k;break}}a.next=a.next||'inf'}
   }
@@ -1061,10 +1061,10 @@ const BAT=[
     rew:{unlock:'mg'},rewT:'Machine guns become available in the Army tab',medals:[['hq90'],['fast',6]]},
   {id:'marne',name:'The Marne',date:'September 1914',step:1,req:['mons'],pers:'rusher',diff:'easy',tier:0,foe:['inf','mg'],rule:'marne',
     ruleT:'The enemy attacks within seconds of the start.',hist:'French and British counter-attacks stopped the German advance on Paris.',
-    rew:{doc:1},rewT:'Choose your first doctrine card',medals:[['hq50'],['fewloss',20]]},
+    rew:{unlock:'art'},rewT:'Artillery becomes available in the Army tab',medals:[['hq50'],['fewloss',20]]},
   {id:'ypres',name:'Ypres',date:'October 1914',step:2,req:['marne'],pers:'entrenched',diff:'normal',tier:0,foe:['inf','mg','art'],rule:'ypres',
     ruleT:'The enemy starts the battle holding the middle trench.',hist:'The race to the sea ended here, and with it the war of movement. Both sides dug in.',
-    rew:{unlock:'art',order:'air'},rewT:'Artillery becomes available in the Army tab, and you can order air strikes in battle',medals:[['fast',8],['hq90']]},
+    rew:{doc:1,order:'air'},rewT:'Choose your first doctrine card, and you can order air strikes in battle',medals:[['fast',8],['hq90']]},
   {id:'neuve',name:'Neuve Chapelle',date:'March 1915',step:3,req:['ypres'],pers:'balanced',diff:'normal',tier:1,foe:['inf','mg','art'],rule:'neuve',
     ruleT:'A free opening barrage shells the enemy’s front trench for 45 seconds.',hist:'A short, intense bombardment let the British break in, before the attack stalled.',
     rew:{slot:2},rewT:'A second doctrine slot',medals:[['fewloss',20],['fast',7]],opt:1},
@@ -1102,7 +1102,7 @@ const COUNTER={inf:'mg',mg:'art',art:'tank',tank:'art'};
 const SKEY='nml-campaign-1';
 const fresh=()=>({ord:{},req:0,won:{},played:{},medals:{},units:{inf:1},avail:{},up:{inf:[],mg:[],art:[],tank:[]},rr:0,docs:[],eq:[],slots:1,hq:{fort:0,chest:0,logi:0},fortOK:0,offer:null,done:0,sel:'mons'});
 let SV;try{const o=JSON.parse(localStorage.getItem(SKEY)||'null');SV=Object.assign(fresh(),o||{});SV.up=Object.assign(fresh().up,SV.up);SV.hq=Object.assign(fresh().hq,SV.hq)}catch(e){SV=fresh()}
-function fixOrd(){SV.ord=Object.assign({},SV.ord);if(SV.won.ypres)SV.ord.air=1;if(SV.won.vimy)SV.ord.mine=1}fixOrd();
+function fixOrd(){SV.ord=Object.assign({},SV.ord);if(SV.won.marne)SV.avail.art=1;if(SV.won.ypres)SV.ord.air=1;if(SV.won.vimy)SV.ord.mine=1}fixOrd();
 let saveOK=(()=>{try{localStorage.setItem('nml-t','1');const ok=localStorage.getItem('nml-t')==='1';localStorage.removeItem('nml-t');return ok}catch(e){return false}})();function save(){try{localStorage.setItem(SKEY,JSON.stringify(SV));saveOK=true}catch(e){saveOK=false}}
 const isOpen=b=>!b.req.length||(b.any?b.req.some(r=>SV.won[r]):b.req.every(r=>SV.won[r]));
 const pay=b=>80+20*b.step;
