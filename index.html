@@ -210,7 +210,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
   <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 10 · 15 Dec 2026</p>
+  <p class="build" id="build">Build 11 · 15 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -808,6 +808,10 @@ function holdTrench(u){
   for(const s of segs){if(!h.has(s.x))continue;const ah=(s.x-u.x)*u.side;if(ah>=-10&&ah<bd){bd=ah;best=s}}
   return best;
 }
+function frontFoe(u){const sd=u.side;let fx=null;
+  for(const e of G.units)if(!e.dead&&e.side!==sd&&(e.x-u.x)*sd>-10&&(fx==null||(e.x-fx)*sd<0))fx=e.x;if(fx==null)return null;
+  const yy=sd>0&&G.p[1].focusY!=null?G.p[1].focusY:u.y;let b=null,bd=1e9;
+  for(const e of G.units)if(!e.dead&&e.side!==sd&&(e.x-fx)*sd<90&&(e.x-u.x)*sd>-10){const q=Math.abs(e.y-yy);if(q<bd){bd=q;b=e}}return b}
 function nearestEnemy(u){let b=null,bd=1e9;for(const e of G.units){if(e.dead||e.side===u.side)continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;b=e}}return b}
 function limits(){
   const L={'1':W-BW-18,'-1':BW+18};
@@ -824,13 +828,16 @@ function upd(u,dt,lim){
   let gxp=sd>0?W:0,ty=u.ty;
   const pl=G.p[sd],ht=holdTrench(u);if(ht)gxp=ht.x-(u.t==='art'?sd*110:0);
   const fall=pl.fall!=null&&(u.x-pl.fall)*sd>4;if(fall)gxp=pl.fall-(u.t==='art'?sd*110:0);
+  const adv=!tg&&!fall&&!ht&&u.t!=='art'&&(gxp-u.x)*sd>20;
   if(pl.focusY!=null&&!tg&&!fall)ty=clamp(pl.focusY+((u.id%7)-3)*14,TOP,BOT);
+  else if(adv&&(lim[sd]-u.x)*sd<150){const f=frontFoe(u);if(f){const r=Math.min(d.range*.55,110);if(Math.abs(f.y-u.y)>r)ty=f.y+Math.sign(u.y-f.y)*r}}
+  if(adv&&u.inT&&u.inT.own===sd&&Math.abs(ty-u.y)>30&&(gxp-u.inT.x)*sd>15&&(u.sw=(u.sw||0)+G.dt)<5)gxp=u.inT.x;else if(!u.inT)u.sw=0;
   if(tg&&!fall){
     if(d.dig&&!u.inT){const s=trenchNear(u);gxp=s?s.x:u.x}
     else if(!d.moveFire||tg.isBase)gxp=u.x;
   }else if(u.t==='art'&&enemyWithin(u,d.min))gxp=u.x-sd*60;
   const L=lim[sd]-sd*(u.t==='tank'?22:0);
-  if(!tg&&(gxp-u.x)*sd>0&&(L-u.x)*sd<6){const e=nearestEnemy(u);if(e)ty=e.y}
+  if(!tg&&(gxp-u.x)*sd>0&&(L-u.x)*sd<6){const e=frontFoe(u)||nearestEnemy(u);if(e){const r=Math.min(d.range*.55,110);ty=Math.abs(e.y-u.y)>r?e.y+Math.sign(u.y-e.y)*r:u.y}}
   u.ty=clamp(ty,TOP,BOT);
   const own=(G.front[sd]-u.x)*sd>=0,sp=d.spd*(u.inT?.75:1)*(own?FAST:1)*(u.t==='inf'&&!own&&G.S[sd].infil?1.2:1),ox=u.x,oy=u.y;
   const dx=gxp-u.x;if(Math.abs(dx)>1.5){let nx=u.x+Math.sign(dx)*Math.min(Math.abs(dx),sp*dt);
@@ -924,6 +931,10 @@ function render(){
   drawBase(cx,1,G.p[1].base);drawBase(cx,-1,G.p[-1].base);
   for(const sg of segs)drawTrench(cx,sg);
   for(const sg of segs)trenchUI(cx,sg);
+  if(!G.demo&&G.p[1].focusY!=null){const fy=G.p[1].focusY,x0=BW+4,x1=W-BW-4,pl=.5+.5*Math.max(0,1-(G.time-(G.p[1].focusT||0))/1.2);
+    cx.save();cx.strokeStyle=`rgba(233,194,90,${.35*pl+.15})`;cx.lineWidth=2;cx.setLineDash([10,9]);cx.beginPath();cx.moveTo(x0,fy);cx.lineTo(x1,fy);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#e9c25a';cx.beginPath();cx.moveTo(x0,fy-9);cx.lineTo(x0+16,fy);cx.lineTo(x0,fy+9);cx.fill();
+    cx.font='600 12px Oswald,sans-serif';cx.fillText('Attack here',x0+20,fy-6);cx.restore()}
   for(const q of segs)if(q.wreck>G.time){cx.fillStyle='rgba(58,44,28,.6)';cx.fillRect(q.x-14,TOP-8,28,BOT-TOP+16)}
   if(G.aim&&!G.demo){const ph=.5+.4*Math.sin(performance.now()/300),f1=fwdHeld(1);for(const q of segs){if(q.own===1||q.x===homeX(1)||(G.aim==='mine'&&q.x<=f1))continue;
     cx.strokeStyle=`rgba(194,65,45,${ph.toFixed(2)})`;cx.lineWidth=3;cx.setLineDash([8,6]);rr(cx,q.x-22,TOP-20,44,BOT-TOP+36,6);cx.stroke();cx.setLineDash([])}}
@@ -1036,7 +1047,10 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.
     if(tg.own===1||tg.x===homeX(1)){say(k==='air'?'Pick a trench the enemy holds, or an empty one.':'Pick a trench ahead of the front trench you hold.',3);return}
     const ok=k==='air'?orderAir(1,tg.x):orderMine(1,tg.x);if(ok){G.aim=null;cue('order')}else say(k==='mine'?'Pick a trench ahead of the front trench you hold.':'You cannot order that now.',3);return}
   let best=null,bd=80;for(const s of segs){const dd=Math.abs(s.x-wx);if(dd<bd){bd=dd;best=s}}
-  if(best){const h=G.p[1].holds;h.has(best.x)?h.delete(best.x):h.add(best.x)}initAudio()});
+  if(best){const h=G.p[1].holds;h.has(best.x)?h.delete(best.x):h.add(best.x)}
+  else if(wx>BW&&wx<W-BW){const wy=clamp((d.y-view.oy)/view.s,TOP+20,BOT-20),p=G.p[1];
+    if(p.focusY!=null&&Math.abs(p.focusY-wy)<40){p.focusY=null;say('Attack point cleared: troops spread out again.',2.5)}else{p.focusY=wy;p.focusT=G.time;cue('tap',1)}}
+  initAudio()});
 const bAir=$('bAir'),bMine=$('bMine');
 function aimOrd(k,el){if(!G||G.demo||G.over||!G.ok[1][k])return;if(G.aim===k){G.aim=null;return}
   const busy=k==='air'?G.ocd[1]>0:G.mines.some(m=>m.side>0);
@@ -1267,6 +1281,7 @@ $('sReset').onclick=()=>{if(!rArm){rArm=1;syncSet();return}SV=fresh();save();rAr
 $('sBack').onclick=()=>{$('setOv').classList.add('hide');if(!camp.classList.contains('hide'))drawCamp()};
 const SYS=[['Trenches','Trenches run the full height of the field. Only one side can hold a trench at a time. Attackers stop at its edge until every defender is gone. Nobody can walk past the enemy, tanks included.'],
   ['Hold and Push','Tap a trench to place or remove a gold Hold flag. New troops gather at the nearest flag ahead of them. Push clears every flag and sends everyone forward.'],
+  ['Attack point','Tap open ground between trenches to draw a gold attack line. Troops with nobody in range advance at that height. When they reach the enemy line they move sideways only as far as they need to get the nearest enemy in range, and they make that move inside a trench you hold when they can. Tap the line again to clear it.'],
   ['Held ground','Troops move 30% faster through ground behind your front line.'],
   ['Dug in','A trench held for 20 seconds digs in, and troops inside take 15% less damage.'],
   ['Supply lines','Each level adds 2 funds per second for the rest of the battle. Three levels, at 250, 350 and 450.'],
@@ -1303,6 +1318,7 @@ function tutTick(){const u=G.tut;if(!u||G.over||G.lesson||!pauseOv.classList.con
 function hintTick(){if(G.over||!CFG.hints||G.tut||G.paused)return;const p=G.p[1];
   if(G.ok[1].air&&!seen('o_air')&&G.time>2){mark('o_air');coach('New order: <b>Air strike</b>, 250. Tap it, then tap an enemy trench. Three seconds later bombs fall along that trench and hit every soldier inside, dug in or not, so it punishes a crowded trench. 75-second cooldown.','Got it',bAir);return}
   if(G.ok[1].mine&&!seen('o_mine')&&G.time>2){mark('o_mine');coach('New order: <b>Mine</b>, 400. Tap it, then tap an enemy trench ahead of your front. Sappers dig for 60 seconds, then the trench blows up. Keep the trench they dig from, or the tunnel collapses.','Got it',bMine);return}
+  if(!seen('h_focus')&&G.time>70&&p.focusY==null){mark('h_focus');say('Tap open ground between trenches to set an attack point: your troops advance at that height. Tap the line again to clear it.',7);return}
   if(!seen('h_up')&&p.lvl===0&&p.money>=UP[0]&&G.time>8){mark('h_up');bUp.classList.add('glow');say('Supply lines: +2 funds per second for the rest of the battle. Buy early and it pays for itself.',6);setTimeout(()=>bUp.classList.remove('glow'),9000)}
   else if(!seen('h_gun')&&p.base.gl===0&&p.money>=GUN[0]&&G.time>45){mark('h_gun');bGun.classList.add('glow');say('HQ guns: stronger bunker guns, then an anti-tank cannon. Buy them before the enemy reaches your HQ.',6);setTimeout(()=>bGun.classList.remove('glow'),9000)}
   else if(!seen('h_dug')&&segs.some(q=>q.own>0&&q.dug)){mark('h_dug');say('Dug in: troops in a trench you have held for 20 seconds take 15% less damage.',6)}}
