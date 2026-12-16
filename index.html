@@ -184,7 +184,7 @@ input[type=range]{accent-color:#a8322a}
 <header>
   <div class="side"><div class="lbl"><b>Your HQ</b><span id="hp1">3000</span></div><div class="hp"><i id="hb1"></i></div></div>
   <div class="mid"><button id="bPause">Pause</button><button id="bSpeed">1×</button><button id="bSnd">Sound</button></div>
-  <div class="side r"><div class="lbl"><span id="hp2">3000</span><div class="foes" id="foes" aria-label="Enemy units on the field"></div><b>Enemy HQ</b></div><div class="hp"><i id="hb2"></i></div></div>
+  <div class="side r"><div class="lbl"><span id="hp2">2500</span><div class="foes" id="foes" aria-label="Enemy units on the field"></div><b>Enemy HQ</b></div><div class="hp"><i id="hb2"></i></div></div>
 </header>
 <div id="wrap"><canvas id="cv"></canvas><div id="orders"><button id="bAir" class="ord" style="display:none"></button><button id="bMine" class="ord" style="display:none"></button></div><div id="coach" class="hide" role="dialog" aria-live="polite"></div></div>
 <footer>
@@ -210,7 +210,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
   <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 11 · 15 Dec 2026</p>
+  <p class="build" id="build">Build 12 · 16 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -307,7 +307,7 @@ const PERS={balanced:{name:'Balanced',brief:'a mix of every unit',w:{inf:1,mg:1,
   entrenched:{name:'Entrenched',brief:'heavy artillery and machine guns, and few attacks',w:{inf:.8,mg:1.6,art:2.2,tank:.5},add:{art:1,mg:.8},brave:1.3,every:1.8,mass:1.4,guns:.6},
   rusher:{name:'Rusher',brief:'constant waves of infantry',w:{inf:2.2,mg:.6,art:.5,tank:.4},add:{inf:2},brave:.6,every:.5,mass:.65,guns:1.3},
   armoured:{name:'Armoured',brief:'tanks backed by artillery',w:{inf:.8,mg:.7,art:.9,tank:2.6},add:{tank:1.6},brave:.9,every:1.1,mass:1.1,guns:1}};
-const GAP=30,TEDGE=26,UP=[250,350,450],BASE_INC=6,UP_INC=2,GROUND=0,FAST=1.3,DIG=20,CATCH=1.5,BASE_HP=5000,CAP=80,GUN=[175,275,400];
+const GAP=30,TEDGE=26,UP=[250,350,450],BASE_INC=6,UP_INC=2,GROUND=0,FAST=1.3,DIG=20,CATCH=1.5,BASE_HP=2500,CAP=80,GUN=[175,275,400];
 const GD=['stronger, longer-range guns','adds an anti-tank cannon','faster cannon, 25% HQ armour'];
 const PAL={1:{body:'#8b7c46',dark:'#4f4628',helm:'#6e6337',brim:1,tank:'#857546',tankD:'#6b5e37',flag:'#c9a640'},
           '-1':{body:'#6f786b',dark:'#3f463d',helm:'#565e54',brim:0,tank:'#646d62',tankD:'#50584e',flag:'#8a9186'}};
@@ -603,6 +603,7 @@ function newGame(d,demo,ps,cfg){
   G.incM={'1':R==='gallipoli'?.75:1,'-1':R==='verdun'?1.15:1};
   const hq=cfg.hq||{},pb=G.p[1].base;
   if(hq.fort){pb.max=pb.hp=Math.round(BASE_HP*(1+.2*hq.fort))}
+  if(R==='verdun'){pb.max=pb.hp=pb.max*2}
   if(hq.chest)G.p[1].money+=100;
   if(hq.logi)G.p[1].lvl=1;
   const pk=Object.keys(PERS);G.pers=demo?'balanced':cfg.pers||(ps&&ps!=='random'?ps:pk[Math.random()*pk.length|0]);
@@ -680,7 +681,9 @@ function findTarget(u){
     let s=dist;if(u.t==='mg'&&e.t==='inf')s*=.7;if(u.t==='art'&&(e.inT||e.t==='tank'))s*=.6;if(u.t==='tank'&&e.t==='mg')s*=.6;if((u.t==='inf'||u.t==='mg')&&e.t==='tank')s*=4;
     if(s<bd){bd=s;best=e}}
   const b=G.p[-u.side].base,db=Math.abs(b.x-u.x);
-  if(db<=d.range&&db>=min&&(!best||u.t==='tank'))return b;
+  if(db<=d.range&&db>=min&&(!best||u.t==='tank')){
+    if(!best&&u.t!=='tank'&&u.t!=='art')for(const e of G.units)if(!e.dead&&e.side!==u.side&&Math.hypot(e.x-u.x,e.y-u.y)<d.range+160)return null;
+    return b}
   return best;
 }
 function enemyWithin(u,r){for(const e of G.units)if(!e.dead&&e.side!==u.side&&Math.hypot(e.x-u.x,e.y-u.y)<r)return e;return null}
@@ -1086,7 +1089,7 @@ const BAT=[
     ruleT:'The enemy holds the high ground: +15% range. Your supply comes by sea: −25% income. No tanks.',hist:'Allied landings were pinned on the beaches by Ottoman defenders on the heights.',
     rew:{doc:1},rewT:'Choose a doctrine card',medals:[['hq50'],['noart']],opt:1},
   {id:'verdun',name:'Verdun',date:'February 1916',step:4,req:['neuve','gallipoli'],any:1,pers:'entrenched',diff:'hard',tier:2,foe:['inf','mg','art'],rule:'verdun',
-    ruleT:'Defend. Survive 8 minutes against constant attacks to win. The enemy earns 15% more.',hist:'The French army held Verdun for ten months. “They shall not pass.”',
+    ruleT:'Defend. Survive 8 minutes against constant attacks to win. The enemy earns 15% more. Your HQ is a fortress: double health.',hist:'The French army held Verdun for ten months. “They shall not pass.”',
     rew:{fort:1},rewT:'Fortified HQ becomes available in the Army tab',medals:[['hq50'],['fewloss',40]]},
   {id:'somme',name:'The Somme',date:'September 1916',step:5,req:['verdun'],pers:'armoured',diff:'normal',tier:3,foe:ALL,rule:'somme',
     ruleT:'The enemy has tanks.',hist:'Tanks went into battle for the first time, at Flers–Courcelette.',
