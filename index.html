@@ -210,7 +210,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
   <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 13 · 16 Dec 2026</p>
+  <p class="build" id="build">Build 14 · 16 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -273,13 +273,13 @@ const T={
     good:'infantry crossing open ground',bad:'artillery and tanks',desc:'Needs a moment to set up, then fires a stream of bullets.'},
   art:{name:'Artillery',cost:200,hp:70,spd:16,range:460,min:140,dmg:50,rof:6,kind:'shell',splash:48,cd:6,
     good:'troops dug into trenches, and tanks',bad:'anything that gets close',desc:'Shells land from long range and get through most cover, but often miss.'},
-  tank:{name:'Tank',cost:300,hp:1000,spd:17,range:220,dmg:55,rof:2.2,kind:'cannon',splash:24,cd:8,armor:.08,vsBase:2,moveFire:1,
+  tank:{name:'Tank',cost:300,hp:1000,spd:17,range:220,dmg:55,rof:2.2,kind:'cannon',splash:24,cd:8,armor:.08,vsBase:1.25,moveFire:1,
     good:'machine guns, riflemen and the enemy HQ',bad:'artillery and grenades',desc:'Bullets barely scratch it. Fires while moving, but cannot cross a trench until it is cleared.'}
 };
 const ORDER=['inf','mg','art','tank'],BEATS={inf:'tank',mg:'inf',art:'mg',tank:'mg'};
 const UPG={
   inf:[[{n:'Hardened',d:'+20% health',f:u=>u.hp*=1.2},{n:'Marksmen',d:'+15% range',f:u=>u.range*=1.15}],
-       [{n:'Grenadiers',d:'Grenades do 70 damage instead of 40 and are thrown from further away',f:u=>{u.gdmg=70;u.gr=70}},{n:'Sappers',d:'Trenches you hold dig in after 10 seconds',f:(u,S)=>S.digT=Math.min(S.digT,10)}],
+       [{n:'Grenadiers',d:'Grenades do 70 damage instead of 40 and are thrown from further away',f:u=>{u.gdmg=70;u.gr=85}},{n:'Sappers',d:'Trenches you hold dig in after 10 seconds',f:(u,S)=>S.digT=Math.min(S.digT,10)}],
        [{n:'Stormtroopers',d:'Fire while moving, +15% speed',f:u=>{u.moveFire=1;u.spd*=1.15}},{n:'Lewis gunners',d:'One soldier in each squad carries a light machine gun',f:u=>u.lewis=1}]],
   mg:[[{n:'Water-cooled',d:'+20% damage',f:u=>u.dmg*=1.2},{n:'Light mount',d:'Sets up in half a second, +20% speed',f:u=>{u.setup=.5;u.spd*=1.2}}],
       [{n:'Armour-piercing',d:'Bullets do 25% damage to tanks instead of 8%',f:u=>u.ap=.25},{n:'Interlocking fire',d:'+20% range',f:u=>u.range*=1.2}],
@@ -842,6 +842,7 @@ function upd(u,dt,lim){
     if(d.dig&&!u.inT){const s=trenchNear(u);gxp=s?s.x:u.x}
     else if(!d.moveFire||tg.isBase)gxp=u.x;
   }else if(u.t==='art'&&enemyWithin(u,d.min))gxp=u.x-sd*60;
+  if(u.t==='inf'&&!fall){const tk=nearTank(u,200);if(tk){ty=tk.y;gxp=u.inT&&u.inT.own===sd?u.x:tk.x}}
   const L=lim[sd]-sd*(u.t==='tank'?22:0);
   if(!tg&&(gxp-u.x)*sd>0&&(L-u.x)*sd<6){const e=frontFoe(u)||nearestEnemy(u);if(e){const r=Math.min(d.range*.55,110);ty=Math.abs(e.y-u.y)>r?e.y+Math.sign(u.y-e.y)*r:u.y}}
   u.ty=clamp(ty,TOP,BOT);
@@ -852,7 +853,7 @@ function upd(u,dt,lim){
   u.x=clamp(u.x,BW-20,W-BW+20);u.y=clamp(u.y,TOP,BOT);
   const mv=Math.abs(u.x-ox)+Math.abs(u.y-oy)>.01;
   if(mv){u.walk+=dt;u.set=0}else u.set+=dt;u.mv=mv;
-  if(u.t==='inf'&&u.gcd<=0){const tk=nearTank(u,d.gr||50);if(tk){grenade(u,tk);u.gcd=3;u.cd=Math.max(u.cd,.6)}}
+  if(u.t==='inf'&&u.gcd<=0){const tk=nearTank(u,d.gr||65);if(tk){grenade(u,tk);u.gcd=3;u.cd=Math.max(u.cd,.6)}}
   if(tg&&u.cd<=0&&(!d.setup||u.set>=d.setup)){fire(u,tg);u.cd=d.rof*rnd(.85,1.2)}
   if(d.female){u.cd2-=dt;if(u.cd2<=0){let b=null,bd=180;for(const e of G.units){if(e.dead||e.side===sd||e.t==='tank'||e.t==='art')continue;const q=Math.hypot(e.x-u.x,e.y-u.y);if(q<bd){bd=q;b=e}}
     if(b){u.cd2=.22;const hit=Math.random()<.6;G.tracers.push({x0:u.x+sd*6,y0:u.y-8,x1:b.x+(hit?0:rnd(-12,12)),y1:b.y-4+(hit?0:rnd(-12,12)),l:.07,c:'255,225,140'});if(hit)hurt(b,3,'bullet','mg');snd('mg',u.x)}else u.cd2=.3}}
