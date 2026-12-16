@@ -38,7 +38,7 @@ button.on{background:var(--brass);color:#1d1b14;border-color:var(--brass)}
 #orders{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:3}
 .ord{min-height:44px;min-width:118px;text-align:left;font-size:14px;line-height:1.15;padding:4px 10px;background:rgba(41,39,28,.92)}
 .ord b{display:block;font-weight:600}.ord small{display:block;color:var(--dim);font-size:12px}
-.ord.no{opacity:.55}.ord.on{background:var(--red);border-color:var(--red);color:#fff}.ord.on small{color:#f6dcd6}
+.ord.no{opacity:.55}.ord.set{border-color:#e9c25a;box-shadow:inset 3px 0 0 #e9c25a}.ord.on{background:var(--red);border-color:var(--red);color:#fff}.ord.on small{color:#f6dcd6}
 @media(max-height:500px) and (orientation:landscape){#orders{bottom:6px;gap:4px}.ord{min-height:40px;min-width:96px;font-size:13px;padding:2px 8px}}
 header{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-top:max(8px,env(safe-area-inset-top))}
 footer{display:flex;flex-wrap:wrap;gap:8px;padding:8px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:2px solid var(--line)}
@@ -186,7 +186,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="mid"><button id="bPause">Pause</button><button id="bSpeed">1×</button><button id="bSnd">Sound</button></div>
   <div class="side r"><div class="lbl"><span id="hp2">2500</span><div class="foes" id="foes" aria-label="Enemy units on the field"></div><b>Enemy HQ</b></div><div class="hp"><i id="hb2"></i></div></div>
 </header>
-<div id="wrap"><canvas id="cv"></canvas><div id="orders"><button id="bAir" class="ord" style="display:none"></button><button id="bMine" class="ord" style="display:none"></button></div><div id="coach" class="hide" role="dialog" aria-live="polite"></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="orders"><button id="bPt" class="ord" style="display:none"></button><button id="bAir" class="ord" style="display:none"></button><button id="bMine" class="ord" style="display:none"></button></div><div id="coach" class="hide" role="dialog" aria-live="polite"></div></div>
 <footer>
   <div class="cards" id="cards"></div>
   <div class="ctrl">
@@ -209,8 +209,8 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Difficulty</span><div class="seg" id="diff"><button data-d="easy">Recruit</button><button data-d="normal" class="on">Veteran</button><button data-d="hard">General</button></div></div>
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
-  <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 14 · 16 Dec 2026</p>
+  <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, F Attack point, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
+  <p class="build" id="build">Build 15 · 16 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -237,7 +237,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="ul" id="ulist"></div>
   <h2>How battles work</h2><div class="docs" id="manSys"></div>
   <h2>The campaign</h2><div class="docs" id="manCamp"></div>
-  <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
+  <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, F Attack point, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
   <button id="manBack" class="go">Done</button>
 </div></div>
 
@@ -637,7 +637,7 @@ const income=s=>{const q=incParts(s);return q.base+q.sup+q.ground+q.catchup+q.do
 function gunUp(side){const p=G.p[side],b=p.base;if(G.over||b.gl>=GUN.length||p.money<GUN[b.gl])return false;p.money-=GUN[b.gl];b.gl++;return true}
 
 function spawn(side,t,x0){
-  const d=ST(side,t),n=d.squad||1,y0=rnd(TOP+24,BOT-24);
+  const d=ST(side,t),n=d.squad||1,fy=side>0&&G.p[1].focusY,y0=fy!=null&&fy!==false&&!G.demo?clamp(fy+rnd(-25,25),TOP+24,BOT-24):rnd(TOP+24,BOT-24);
   for(let i=0;i<n;i++){const y=clamp(y0+(i-(n-1)/2)*14,TOP+6,BOT-6);
     G.units.push({id:G.nid++,side,t,x:x0!=null?x0+side*i*4:side>0?BW-4-i*5:W-BW+4+i*5,y,ty:y,hp:d.hp,max:d.hp,cd:rnd(0,d.rof),gcd:0,cd2:0,set:0,inT:null,fl:0,walk:rnd(0,6),mv:0,lmg:d.lewis&&i===0?1:0})}
   G.st[side].units++;if(side<0&&t==='tank')cue('tank');
@@ -943,7 +943,7 @@ function render(){
     cx.fillStyle='#e9c25a';cx.beginPath();cx.moveTo(x0,fy-9);cx.lineTo(x0+16,fy);cx.lineTo(x0,fy+9);cx.fill();
     cx.font='600 12px Oswald,sans-serif';cx.fillText('Attack here',x0+20,fy-6);cx.restore()}
   for(const q of segs)if(q.wreck>G.time){cx.fillStyle='rgba(58,44,28,.6)';cx.fillRect(q.x-14,TOP-8,28,BOT-TOP+16)}
-  if(G.aim&&!G.demo){const ph=.5+.4*Math.sin(performance.now()/300),f1=fwdHeld(1);for(const q of segs){if(q.own===1||q.x===homeX(1)||(G.aim==='mine'&&q.x<=f1))continue;
+  if(G.aim&&G.aim!=='pt'&&!G.demo){const ph=.5+.4*Math.sin(performance.now()/300),f1=fwdHeld(1);for(const q of segs){if(q.own===1||q.x===homeX(1)||(G.aim==='mine'&&q.x<=f1))continue;
     cx.strokeStyle=`rgba(194,65,45,${ph.toFixed(2)})`;cx.lineWidth=3;cx.setLineDash([8,6]);rr(cx,q.x-22,TOP-20,44,BOT-TOP+36,6);cx.stroke();cx.setLineDash([])}}
   for(const a of G.strikes)if(a.t>0){cx.strokeStyle='rgba(194,65,45,.9)';cx.lineWidth=2.5;cx.setLineDash([6,5]);rr(cx,a.x-24,TOP-10,48,BOT-TOP+20,6);cx.stroke();cx.setLineDash([]);
     cx.fillStyle='#c2412d';cx.font='600 22px Oswald,sans-serif';cx.textAlign='center';cx.fillText(String(Math.ceil(a.t)),a.x,TOP+12);cx.textAlign='start'}
@@ -973,7 +973,7 @@ function render(){
   {let t=null,hl=false;if(G.obj&&!G.demo){const o=G.obj;t=o.k==='survive'?`Hold out: ${clock(Math.max(0,o.t-G.time))} left`:`Hold ${o.lbl||'the middle trench'} or beyond: ${Math.floor(o.cur)} of ${o.need} seconds`;hl=o.k==='hold'&&o.cur>0}
    if(!G.demo&&!G.over&&G.time>=480&&!(G.obj&&G.obj.k==='survive')){const dr=`Draw in ${clock(Math.max(0,600-G.time))}`;t=t?t+'  ·  '+dr:dr;if(!G.obj)hl=G.time>=540}
    if(t){cx.font='600 15px Oswald,sans-serif';const w=cx.measureText(t).width+24;cx.fillStyle='rgba(20,17,10,.8)';rr(cx,(vw-w)/2,8,w,30,6);cx.fill();cx.fillStyle=hl?'#e9c25a':'#ece3c8';cx.textAlign='center';cx.fillText(t,vw/2,28);cx.textAlign='start'}}
-  if(G.aim&&!G.demo){const t=G.aim==='air'?'Tap a trench to bomb it. Tap Air strike again to cancel.':'Tap an enemy trench to dig a mine under it. Tap Mine again to cancel.';cx.font='15px Oswald,sans-serif';
+  if(G.aim&&!G.demo){const t=G.aim==='pt'?'Tap the height your troops should advance at. Tap Attack point again to cancel.':G.aim==='air'?'Tap a trench to bomb it. Tap Air strike again to cancel.':'Tap an enemy trench to dig a mine under it. Tap Mine again to cancel.';cx.font='15px Oswald,sans-serif';
     const w=Math.min(vw-24,cx.measureText(t).width+24),hy=vh*.16+44;cx.fillStyle='rgba(150,40,32,.95)';rr(cx,(vw-w)/2,hy,w,32,3);cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(t,vw/2,hy+21,w-16);cx.textAlign='start'}
 }
 const mm={x:0,y:8,w:0,h:30};
@@ -1031,6 +1031,9 @@ function hud(){
   $('bPush').classList.toggle('on',p.holds.size>0);
   {const sf=!G.demo&&G.diff!=='hard';if(memo.sf!==sf){memo.sf=sf;$('foes').style.visibility=sf?'visible':'hidden'}
    if(sf){const c={inf:0,mg:0,art:0,tank:0};for(const u of G.units)if(u.side<0)c[u.t]++;c.inf=Math.ceil(c.inf/3);for(const t of ORDER)setT('f_'+t,String(c[t]))}}
+  {const el=bPt,dsp=G.demo?'none':'';if(el.style.display!==dsp)el.style.display=dsp;
+   const h=G.aim==='pt'?'<b>Attack point</b><small>tap the field</small>':G.p[1].focusY!=null?'<b>Attack point</b><small>set · tap to clear</small>':'<b>Attack point</b><small>off</small>';
+   if(el._h!==h){el._h=h;el.innerHTML=h}el.classList.toggle('on',G.aim==='pt');el.classList.toggle('set',G.aim!=='pt'&&G.p[1].focusY!=null)}
   for(const[k,el]of[['air',bAir],['mine',bMine]]){const ok=!G.demo&&G.ok&&!!G.ok[1][k],dsp=ok?'':'none';if(el.style.display!==dsp)el.style.display=dsp;if(!ok)continue;
     let h;if(k==='air')h=G.aim==='air'?'<b>Air strike</b><small>tap a trench</small>':G.ocd[1]>0?`<b>Air strike</b><small>ready in ${Math.ceil(G.ocd[1])}s</small>`:`<b>Air strike</b><small>${ORD.air.c}</small>`;
     else{const m=G.mines.find(m=>m.side>0);h=G.aim==='mine'?'<b>Mine</b><small>tap an enemy trench</small>':m?`<b>Mine</b><small>digging ${clock(ORD.mine.t*(1-m.prog))}</small>`:`<b>Mine</b><small>${ORD.mine.c}</small>`}
@@ -1050,6 +1053,7 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClie
   if(drag.mini){miniPan(x);return}if(Math.abs(x-drag.x)+Math.abs(y-drag.y)>8)drag.moved=true;if(drag.moved)cam.x=drag.cx-(x-drag.x)/view.s});
 cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.mini||d.moved||!G||G.demo||G.over)return;
   const wx=toWorld(d.x);
+  if(G.aim==='pt'){const p=G.p[1];p.focusY=clamp((d.y-view.oy)/view.s,TOP+20,BOT-20);p.focusT=G.time;G.aim=null;cue('tap',1);initAudio();return}
   if(G.aim){const k=G.aim;let tg=null,td=90;for(const q of segs){const dd=Math.abs(q.x-wx);if(dd<td){td=dd;tg=q}}if(!tg)return;
     if(tg.own===1||tg.x===homeX(1)){say(k==='air'?'Pick a trench the enemy holds, or an empty one.':'Pick a trench ahead of the front trench you hold.',3);return}
     const ok=k==='air'?orderAir(1,tg.x):orderMine(1,tg.x);if(ok){G.aim=null;cue('order')}else say(k==='mine'?'Pick a trench ahead of the front trench you hold.':'You cannot order that now.',3);return}
@@ -1058,7 +1062,9 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.
   else if(wx>BW&&wx<W-BW){const wy=clamp((d.y-view.oy)/view.s,TOP+20,BOT-20),p=G.p[1];
     if(p.focusY!=null&&Math.abs(p.focusY-wy)<40){p.focusY=null;say('Attack point cleared: troops spread out again.',2.5)}else{p.focusY=wy;p.focusT=G.time;cue('tap',1)}}
   initAudio()});
-const bAir=$('bAir'),bMine=$('bMine');
+const bAir=$('bAir'),bMine=$('bMine'),bPt=$('bPt');
+bPt.onclick=()=>{if(!G||G.demo||G.over)return;const p=G.p[1];if(G.aim==='pt'){G.aim=null;return}
+  if(p.focusY!=null){p.focusY=null;say('Attack point cleared: troops spread out again.',2.5);return}G.aim='pt';cue('tap',1)};
 function aimOrd(k,el){if(!G||G.demo||G.over||!G.ok[1][k])return;if(G.aim===k){G.aim=null;return}
   const busy=k==='air'?G.ocd[1]>0:G.mines.some(m=>m.side>0);
   if(busy||G.p[1].money<ORD[k].c){cue('nomoney');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');return}G.aim=k;cue('tap',1)}
@@ -1066,6 +1072,7 @@ bAir.onclick=()=>aimOrd('air',bAir);bMine.onclick=()=>aimOrd('mine',bMine);
 const keys={};
 addEventListener('keydown',e=>{if(!G||G.demo)return;keys[e.key]=1;
   if(e.key==='Escape'&&G.aim){G.aim=null;return}
+  if(e.key==='f'||e.key==='F'){bPt.click();return}
   if(e.key==='a'||e.key==='A'){bAir.click();return}if(e.key==='m'||e.key==='M'){bMine.click();return}
   if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(!pauseOv.classList.contains('hide'))closePause();else if(menu.classList.contains('hide')&&end.classList.contains('hide'))openPause();return}
   if(G.paused&&!G.coach)return;const i='1234'.indexOf(e.key);
@@ -1288,7 +1295,7 @@ $('sReset').onclick=()=>{if(!rArm){rArm=1;syncSet();return}SV=fresh();save();rAr
 $('sBack').onclick=()=>{$('setOv').classList.add('hide');if(!camp.classList.contains('hide'))drawCamp()};
 const SYS=[['Trenches','Trenches run the full height of the field. Only one side can hold a trench at a time. Attackers stop at its edge until every defender is gone. Nobody can walk past the enemy, tanks included.'],
   ['Hold and Push','Tap a trench to place or remove a gold Hold flag. New troops gather at the nearest flag ahead of them. Push clears every flag and sends everyone forward.'],
-  ['Attack point','Tap open ground between trenches to draw a gold attack line. Troops with nobody in range advance at that height. When they reach the enemy line they move sideways only as far as they need to get the nearest enemy in range, and they make that move inside a trench you hold when they can. Tap the line again to clear it.'],
+  ['Attack point','Tap Attack point (or press F), then tap the field to draw a gold attack line; tapping open ground between trenches also works. New troops deploy at that height, and troops with nobody in range move along it. When they reach the enemy line they move sideways only as far as they need to get the nearest enemy in range, and they make that move inside a trench you hold when they can. Tap the line again to clear it.'],
   ['Held ground','Troops move 30% faster through ground behind your front line.'],
   ['Dug in','A trench held for 20 seconds digs in, and troops inside take 15% less damage.'],
   ['Supply lines','Each level adds 2 funds per second for the rest of the battle. Three levels, at 250, 350 and 450.'],
@@ -1325,7 +1332,7 @@ function tutTick(){const u=G.tut;if(!u||G.over||G.lesson||!pauseOv.classList.con
 function hintTick(){if(G.over||!CFG.hints||G.tut||G.paused)return;const p=G.p[1];
   if(G.ok[1].air&&!seen('o_air')&&G.time>2){mark('o_air');coach('New order: <b>Air strike</b>, 250. Tap it, then tap an enemy trench. Three seconds later bombs fall along that trench and hit every soldier inside, dug in or not, so it punishes a crowded trench. 75-second cooldown.','Got it',bAir);return}
   if(G.ok[1].mine&&!seen('o_mine')&&G.time>2){mark('o_mine');coach('New order: <b>Mine</b>, 400. Tap it, then tap an enemy trench ahead of your front. Sappers dig for 60 seconds, then the trench blows up. Keep the trench they dig from, or the tunnel collapses.','Got it',bMine);return}
-  if(!seen('h_focus')&&G.time>70&&p.focusY==null){mark('h_focus');say('Tap open ground between trenches to set an attack point: your troops advance at that height. Tap the line again to clear it.',7);return}
+  if(!seen('h_pt')&&G.time>20&&p.focusY==null&&G.aim==null){mark('h_pt');coach('<b>Attack point</b> steers your troops up or down the field. Tap it, then tap the height you want to attack at. New troops deploy at that height, and everyone with nobody in range moves along the gold line. Tap it again to clear it.','Got it',bPt);return}
   if(!seen('h_up')&&p.lvl===0&&p.money>=UP[0]&&G.time>8){mark('h_up');bUp.classList.add('glow');say('Supply lines: +2 funds per second for the rest of the battle. Buy early and it pays for itself.',6);setTimeout(()=>bUp.classList.remove('glow'),9000)}
   else if(!seen('h_gun')&&p.base.gl===0&&p.money>=GUN[0]&&G.time>45){mark('h_gun');bGun.classList.add('glow');say('HQ guns: stronger bunker guns, then an anti-tank cannon. Buy them before the enemy reaches your HQ.',6);setTimeout(()=>bGun.classList.remove('glow'),9000)}
   else if(!seen('h_dug')&&segs.some(q=>q.own>0&&q.dug)){mark('h_dug');say('Dug in: troops in a trench you have held for 20 seconds take 15% less damage.',6)}}
