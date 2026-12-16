@@ -210,7 +210,7 @@ input[type=range]{accent-color:#a8322a}
   <div class="row"><span>Enemy commander</span><div class="seg" id="pers"><button data-p="random" class="on">Random</button><button data-p="balanced">Balanced</button><button data-p="entrenched">Entrenched</button><button data-p="rusher">Rusher</button><button data-p="armoured">Armoured</button></div></div>
   <button id="bStart">Start quick battle</button>
   <p class="keys">Keys: 1–4 deploy, U Supply lines, G HQ guns, A Air strike, M Mine, Space Push, P or Esc pause, arrow keys scroll.</p>
-  <p class="build" id="build">Build 12 · 16 Dec 2026</p>
+  <p class="build" id="build">Build 13 · 16 Dec 2026</p>
 </div></div>
 
 <div id="end" class="ov hide"><div class="box">
@@ -615,7 +615,7 @@ function newGame(d,demo,ps,cfg){
   if(R==='ypres'){spawn(-1,'inf',712);spawn(-1,'inf',712);spawn(-1,'mg',708)}
   if(R==='cambrai'){spawn(1,'tank');spawn(-1,'tank')}
   if(R==='marne')G.ai[-1].push=8;
-  if(R==='vimy')G.p[1].holds.add(700);
+  if(R==='vimy'){G.p[1].holds.add(700);for(let i=0;i<3;i++)spawn(-1,'inf',712);spawn(-1,'mg',708)}
   cam.x=0;refreshCards();
 }
 function buildStats(up,docs,rule,side){
@@ -797,12 +797,15 @@ function aiThink(side,dt){
   }
   if(a.until&&dz.retreat&&me.value<a.startV*.45&&me.value<op.value*.7){
     a.until=0;p.fall=fwdHeld(side);a.fallT=G.time+8;if(side<0)say('The enemy is falling back',3,'good')}
+  if(side<0&&G.rule==='vimy'&&!G.demo&&G.obj&&G.obj.cur>3&&!baseThreat){
+    if(!a.until&&me.inf+me.mg+me.tank>=1){go();if(G.time-(a.ctr||-99)>30)say('The enemy is counter-attacking the ridge!',3,'warn');a.ctr=G.time}
+    if(a.until){a.until=Math.max(a.until,G.time+8);a.startV=Math.max(a.startV,me.value)}p.fall=null}
   if(a.until&&G.time>=a.until)a.until=0;
   if(p.fall!=null&&G.time>a.fallT)p.fall=null;
   const pushing=!!a.until&&!baseThreat&&p.fall==null;
   p.focusY=pushing?a.focusY:null;
   p.holds.clear();
-  if(!pushing)p.holds.add(defending&&thrT?thrT.x:fwdHeld(side));
+  if(!pushing)p.holds.add(defending&&thrT?thrT.x:side<0&&G.rule==='vimy'&&!G.demo&&segs.find(q=>q.x===700).own!==1?700:fwdHeld(side));
 }
 
 /* ---------- simulation ---------- */
@@ -1095,7 +1098,7 @@ const BAT=[
     ruleT:'The enemy has tanks.',hist:'Tanks went into battle for the first time, at Flers–Courcelette.',
     rew:{unlock:'tank'},rewT:'Tanks become available in the Army tab',medals:[['notank'],['hq50']]},
   {id:'vimy',name:'Vimy Ridge',date:'April 1917',step:5,req:['verdun'],pers:'balanced',diff:'hard',tier:3,foe:ALL,rule:'vimy',
-    ruleT:'Hold the middle trench for 90 seconds in a row to win.',hist:'The Canadian Corps, attacking together for the first time, took the ridge.',
+    ruleT:'The enemy starts on the ridge, the middle trench. Take it and hold it for 90 seconds in a row to win. Expect counter-attacks.',hist:'The Canadian Corps, attacking together for the first time, took the ridge.',
     rew:{doc:1,order:'mine'},rewT:'Choose a doctrine card, and you can dig mines in battle',medals:[['fast',6],['fewloss',25]]},
   {id:'pass',name:'Passchendaele',date:'October 1917',step:6,req:['somme','vimy'],pers:'rusher',diff:'hard',tier:4,foe:ALL,rule:'pass',
     ruleT:'Rain and deep mud: everyone moves 30% slower and shell blasts are 30% smaller.',hist:'The Third Battle of Ypres, fought through rain and mud that swallowed men and guns.',
